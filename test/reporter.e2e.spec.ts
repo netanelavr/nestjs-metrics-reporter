@@ -33,6 +33,9 @@ describe('ReporterModule (e2e)', () => {
 
 			const response = await request(app.getHttpServer()).get('/metrics').expect(200);
 
+			expect(response.headers['content-type']).toContain('text/plain');
+			expect(response.headers['content-type']).toContain('version=0.0.4');
+			expect(response.headers['content-type']).not.toContain('text/html');
 			expect(response.text).toContain('# HELP');
 			expect(response.text).toContain('initial_metric');
 		});
@@ -78,6 +81,16 @@ describe('ReporterModule (e2e)', () => {
 
 			expect(response.text).toContain('e2e_gauge_update');
 			expect(response.text).toContain('20');
+		});
+
+		it('should increment and decrement gauge values', async () => {
+			ReporterService.incrementGauge('e2e_in_flight', { route: '/orders' });
+			ReporterService.incrementGauge('e2e_in_flight', { route: '/orders' }, 2);
+			ReporterService.decrementGauge('e2e_in_flight', { route: '/orders' });
+
+			const response = await request(app.getHttpServer()).get('/metrics').expect(200);
+
+			expect(response.text).toMatch(/e2e_in_flight\{[^}]*route="\/orders"[^}]*\} 2/);
 		});
 	});
 

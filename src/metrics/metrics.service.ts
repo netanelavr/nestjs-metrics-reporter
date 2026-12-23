@@ -41,6 +41,26 @@ export class MetricsService {
 	}
 
 	public setGauge(key: string, value: number, labels?: Record<string, string | number>): void {
+		this.getOrCreateGauge(key, labels).set(labels || {}, value);
+	}
+
+	public incGauge(
+		key: string,
+		labels?: Record<string, string | number>,
+		value: number = 1
+	): void {
+		this.getOrCreateGauge(key, labels).inc(labels || {}, value);
+	}
+
+	public decGauge(
+		key: string,
+		labels?: Record<string, string | number>,
+		value: number = 1
+	): void {
+		this.getOrCreateGauge(key, labels).dec(labels || {}, value);
+	}
+
+	private getOrCreateGauge(key: string, labels?: Record<string, string | number>): Gauge<string> {
 		if (!this.gauge[key]) {
 			this.gauge[key] = new Gauge({
 				name: key,
@@ -49,7 +69,7 @@ export class MetricsService {
 				registers: [this.registry],
 			});
 		}
-		this.gauge[key].set(labels || {}, value);
+		return this.gauge[key];
 	}
 
 	public observeHistogram(
