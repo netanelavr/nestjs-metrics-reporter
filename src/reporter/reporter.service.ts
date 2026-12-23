@@ -28,6 +28,30 @@ export class ReporterService implements OnApplicationBootstrap {
 		}
 	}
 
+	static incrementGauge(
+		key: string,
+		labels?: Record<string, string | number>,
+		value: number = 1
+	): void {
+		try {
+			ReporterService.metricsService.incGauge(key, labels, value);
+		} catch (error) {
+			this.logError('increment gauge', key, labels, error);
+		}
+	}
+
+	static decrementGauge(
+		key: string,
+		labels?: Record<string, string | number>,
+		value: number = 1
+	): void {
+		try {
+			ReporterService.metricsService.decGauge(key, labels, value);
+		} catch (error) {
+			this.logError('decrement gauge', key, labels, error);
+		}
+	}
+
 	static histogram(
 		key: string,
 		value: number,

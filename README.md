@@ -144,6 +144,10 @@ export class UserService {
           ReporterService.gauge( 'active_users', 42, {
                region: 'us-east-1'
           } );
+
+          // Track in-flight work without keeping a local counter
+          ReporterService.incrementGauge( 'in_flight_requests', { route: '/users' } );
+          ReporterService.decrementGauge( 'in_flight_requests', { route: '/users' } );
           
           // Push metrics to Pushgateway
           await ReporterService.pushMetrics( 'user_service_job' );
@@ -161,6 +165,8 @@ The global static service for reporting metrics:
 |-----------------|-----------------------------|-------------------------------------------------------------|
 | `counter()`     | Increment a counter metric  | `key: string, labels?: Record<string, string \| number>, value?: number = 1`                          
 | `gauge()`       | Set a gauge value           | `key: string, value: number, labels?: Record<string, string \| number>`           
+| `incrementGauge()` | Increment a gauge        | `key: string, labels?: Record<string, string \| number>, value?: number = 1`
+| `decrementGauge()` | Decrement a gauge        | `key: string, labels?: Record<string, string \| number>, value?: number = 1`
 | `histogram()`   | Record a histogram value    | `key: string, value: number, labels?: Record<string, string \| number>, buckets?: number[]` 
 | `summary()`     | Record a summary value      | `key: string, value: number, labels?: Record<string, string \| number>, percentiles?: number[]`
 | `pushMetrics()` | Push metrics to Pushgateway | `jobName: string`                                           |
@@ -258,6 +264,8 @@ jest.mock('nestjs-metrics-reporter', () => ({
   ReporterService: {
     counter: jest.fn(),
     gauge: jest.fn(),
+    incrementGauge: jest.fn(),
+    decrementGauge: jest.fn(),
     histogram: jest.fn(),
     summary: jest.fn(),
     pushMetrics: jest.fn().mockResolvedValue(undefined),

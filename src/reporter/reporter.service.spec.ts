@@ -115,6 +115,45 @@ describe('ReporterService', () => {
 		});
 	});
 
+	describe('incrementGauge', () => {
+		it('should increment gauge through static method', async () => {
+			ReporterService.incrementGauge('in_flight_requests', { route: '/orders' });
+			ReporterService.incrementGauge('in_flight_requests', { route: '/orders' }, 2);
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('in_flight_requests{route="/orders"} 3');
+		});
+
+		it('should handle errors gracefully', () => {
+			ReporterService.incrementGauge(undefined as any, {});
+			expect(loggerSpy).toHaveBeenCalledWith({
+				message: 'Failed to increment gauge',
+				metric: undefined,
+				labels: {},
+				error: 'Missing mandatory name parameter',
+			});
+		});
+	});
+
+	describe('decrementGauge', () => {
+		it('should decrement gauge through static method', async () => {
+			ReporterService.gauge('in_flight_requests', 5, { route: '/orders' });
+			ReporterService.decrementGauge('in_flight_requests', { route: '/orders' });
+			ReporterService.decrementGauge('in_flight_requests', { route: '/orders' }, 2);
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('in_flight_requests{route="/orders"} 2');
+		});
+
+		it('should handle errors gracefully', () => {
+			ReporterService.decrementGauge(undefined as any, {});
+			expect(loggerSpy).toHaveBeenCalledWith({
+				message: 'Failed to decrement gauge',
+				metric: undefined,
+				labels: {},
+				error: 'Missing mandatory name parameter',
+			});
+		});
+	});
+
 	describe('histogram', () => {
 		it('should observe histogram through static method', async () => {
 			ReporterService.histogram('test_histogram', 0.5, { path: '/api' });

@@ -182,6 +182,40 @@ describe('MetricsService', () => {
 		});
 	});
 
+	describe('incGauge', () => {
+		it('should create and increment gauge by 1', async () => {
+			service.incGauge('test_gauge');
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('# HELP test_gauge Gauge for test_gauge');
+			expect(metrics).toContain('# TYPE test_gauge gauge');
+			expect(metrics).toContain('test_gauge 1');
+		});
+
+		it('should increment gauge with labels and custom value', async () => {
+			service.incGauge('test_gauge', { region: 'us' }, 3);
+			service.incGauge('test_gauge', { region: 'us' }, 2);
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('test_gauge{region="us"} 5');
+		});
+	});
+
+	describe('decGauge', () => {
+		it('should create and decrement gauge by 1', async () => {
+			service.decGauge('test_gauge');
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('# HELP test_gauge Gauge for test_gauge');
+			expect(metrics).toContain('# TYPE test_gauge gauge');
+			expect(metrics).toContain('test_gauge -1');
+		});
+
+		it('should decrement an existing gauge with labels', async () => {
+			service.setGauge('in_flight_requests', 5, { route: '/orders' });
+			service.decGauge('in_flight_requests', { route: '/orders' }, 2);
+			const metrics = await registry.metrics();
+			expect(metrics).toContain('in_flight_requests{route="/orders"} 3');
+		});
+	});
+
 	describe('observeHistogram', () => {
 		it('should create and observe histogram without labels', async () => {
 			service.observeHistogram('test_histogram', 0.5);
